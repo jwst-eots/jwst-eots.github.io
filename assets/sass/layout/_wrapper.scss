@@ -8,23 +8,42 @@
 
 	#wrapper {
 		#sidebar + & {
-			margin-left: _size(sidebar-width);
+			margin-left: var(--sidebar-width);
 
-			@include breakpoint('<=large') {
+			@include breakpoint('<=medium') {
+				--header-offset: var(--top-nav-height);
 				margin-left: 0;
-				padding-top: _size(sidebar-height);
+				padding-top: var(--header-offset);
+
+				> section[id] {
+					scroll-margin-top: var(--header-offset);
+				}
 			}
 
 			@include breakpoint('<=small') {
-				padding-top: 0;
+				--header-offset: 0px;
 			}
 		}
+	}
 
-		#header + & {
-			> .wrapper {
-				> .inner {
-					margin: 0 auto;
-				}
+	.paper-entry {
+		--title-gap: 2em;
+		scroll-margin-top: calc(var(--title-gap) + var(--header-offset, 0px) + var(--fade-offset, 0px));
+
+		&:first-of-type {
+			--title-gap: 0.8em;
+
+			@include breakpoint('<=small') {
+				--title-gap: 0.6em;
+			}
+		}
+	}
+
+	@include breakpoint('>medium') {
+		@include breakpoint('<=xlarge') {
+			#sidebar + #wrapper > .wrapper > .inner,
+			#sidebar + #wrapper + #footer > .inner {
+				padding-inline: 3vw;
 			}
 		}
 	}

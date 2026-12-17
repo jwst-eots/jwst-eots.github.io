@@ -8,9 +8,9 @@
 
 	#footer {
 		#sidebar + #wrapper + & {
-			margin-left: _size(sidebar-width);
+			margin-left: var(--sidebar-width);
 
-			@include breakpoint('<=large') {
+			@include breakpoint('<=medium') {
 				margin-left: 0;
 			}
 		}
@@ -27,12 +27,6 @@
 			.menu {
 				font-size: 0.8em;
 				color: _palette(border);
-			}
-		}
-
-		#header + #wrapper + & {
-			> .inner {
-				margin: 0 auto;
 			}
 		}
 	}

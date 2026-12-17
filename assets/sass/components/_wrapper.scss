@@ -11,6 +11,7 @@
 
 		> .inner {
 			@include padding(5em, 5em);
+			margin-inline: auto;
 			max-width: 100%;
 			width: _size(inner-width);
 
@@ -65,11 +66,11 @@
 				height: 100vh;
 			}
 
-			@include breakpoint('<=large') {
-				min-height: calc(100vh - 2.5em);
+			@include breakpoint('<=medium') {
+				min-height: calc(100vh - var(--top-nav-height));
 
 				body.is-ie & {
-					height: calc(100vh - 2.5em);
+					height: calc(100vh - var(--top-nav-height));
 				}
 			}
 
@@ -96,6 +97,8 @@
 			&.inactive,
 			body.is-preload & {
 				> .inner {
+					// Account for the initial translation when linking inside a section.
+					--fade-offset: 1em;
 					opacity: 0;
 					@include vendor('transform', 'translateY(1em)');
 				}

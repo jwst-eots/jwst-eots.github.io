@@ -47,86 +47,110 @@
 	// Sidebar.
 		if ($sidebar.length > 0) {
 
-			var $sidebar_a = $sidebar.find('a');
+			var $primary = $sidebar.find('nav > ul > li > a'),
+				$secondary = $sidebar.find('nav ul ul a'),
+				$scrollParent = $('html, body');
 
-			$sidebar_a
-				.addClass('scrolly')
-				.on('click', function() {
+			// Each list has its own current location.
+				function setCurrent($links, $current) {
+					$links.filter('.active').not($current).removeClass('active').removeAttr('aria-current');
+					$current.not('.active').addClass('active').attr('aria-current', 'location');
+				}
 
-					var $this = $(this);
+			// Follow the last heading to cross the upper third of the viewport.
+				function currentChild($children) {
+					var current = $children[0];
 
-					// External link? Bail.
-						if ($this.attr('href').charAt(0) != '#')
-							return;
+					$children.each(function() {
+						var section = document.getElementById(this.hash.slice(1));
+						if (section && section.getBoundingClientRect().top <= window.innerHeight / 3)
+							current = this;
+					});
 
-					// Deactivate all links.
-						$sidebar_a.removeClass('active');
+					return $(current);
+				}
 
-					// Activate link *and* lock it (so Scrollex doesn't try to activate other links as we're scrolling to this one's section).
-						$this
-							.addClass('active')
-							.addClass('active-locked');
+				function activate($link, $child) {
+					setCurrent($primary, $link);
+					setCurrent($secondary, $child || currentChild($link.next('ul').find('a')));
+				}
 
-				})
-				.each(function() {
+			// Recheck Scrollex thresholds even when resizing doesn't fire a scroll event.
+				$window.on('resize', function() {
+					$window.trigger('scroll');
+				});
 
-					var	$this = $(this),
-						id = $this.attr('href'),
-						$section = $(id);
+			// Keep the destination highlighted throughout the Scrolly animation.
+				$primary.add($secondary).addClass('scrolly').on('click', function() {
+					var $link = $(this);
+					if ($link.is($secondary))
+						activate($link.closest('ul').prev('a'), $link);
+					else
+						activate($link, $link.next('ul').find('a').first());
+				});
 
-					// No section for this link? Bail.
-						if ($section.length < 1)
-							return;
+			// Only top-level sections participate in Scrollex activation and fade-ins.
+				$primary.each(function() {
 
-					// Scrollex.
-						$section.scrollex({
-							mode: 'middle',
-							top: '-20vh',
-							bottom: '-20vh',
-							initialize: function() {
+					var $link = $(this),
+						$section = $(this.hash),
+						$children = $link.next('ul').find('a');
 
-								// Deactivate section.
-									$section.addClass('inactive');
+					if (!$section.length)
+						return;
 
-							},
-							enter: function() {
+					$section.scrollex({
+						mode: 'middle',
+						top: '-20vh',
+						bottom: '-20vh',
+						initialize: function() {
+							$section.addClass('inactive');
+						},
+						enter: function() {
+							$section.removeClass('inactive');
+							$link.addClass('in-view');
 
-								// Activate section.
-									$section.removeClass('inactive');
+							if (!$scrollParent.is(':animated'))
+								activate($link);
+						},
+						leave: function() {
+							$link.removeClass('in-view');
 
-								// No locked links? Deactivate all links and activate this section's one.
-									if ($sidebar_a.filter('.active-locked').length == 0) {
+							// Adjacent sections can both be in view on tall screens.
+							if ($link.hasClass('active') && !$scrollParent.is(':animated'))
+								activate($primary.filter('.in-view').last());
+						},
+						scroll: !$children.length ? null : function() {
+							if (!$link.hasClass('active') || $scrollParent.is(':animated'))
+								return;
 
-										$sidebar_a.removeClass('active');
-										$this.addClass('active');
-
-									}
-
-								// Otherwise, if this section's link is the one that's locked, unlock it.
-									else if ($this.hasClass('active-locked'))
-										$this.removeClass('active-locked');
-
-							}
-						});
+							var $current = currentChild($children);
+							if (!$current.hasClass('active'))
+								setCurrent($secondary, $current);
+						}
+					});
 
 				});
 
 		}
 
-	// Scrolly.
-		$('.scrolly').scrolly({
-			speed: 1000,
-			offset: function() {
+	// Scrolly. Use the same offsets as native fragment navigation.
+		$('.scrolly').each(function() {
+			var $target = $(this.hash),
+				$inner = $target.closest('.fade-up > .inner');
 
-				// If <=large, >small, and sidebar is present, use its height as the offset.
-					if (breakpoints.active('<=large')
-					&&	!breakpoints.active('<=small')
-					&&	$sidebar.length > 0)
-						return $sidebar.height();
+			$(this).scrolly({
+				speed: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1000,
+				offset: function() {
+					var offset = parseFloat($target.css('scroll-margin-top')) || 0;
 
-				return 0;
+					// A second click can arrive while the initial translation is fading out.
+					if ($inner.length && !$inner.css('--fade-offset'))
+						offset += new DOMMatrixReadOnly($inner.css('transform')).m42;
 
-			}
+					return offset;
+				}
+			});
 		});
 
 	// Spotlights.
